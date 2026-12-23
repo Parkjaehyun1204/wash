@@ -2,22 +2,6 @@
 
     /* 화면 체험용입니다. 아이디와 비밀번호를 저장하거나 서버에 전송하지 않습니다.
     실제 서비스에서는 아래 세 이벤트를 각각 네이버 OAuth / 로그인 API / 가입 API에 연결하세요. */
-    function checkLogin(){
-        $.ajax({
-            url: "/naver/me",
-            type: "GET",
-            success: function(data){
-                if(data != null && data != "") {
-                    $("#naver_nick").text(data.nickname + "님 반갑습니다!"); //실제로 main.html에 들어가주면 좋을 코드
-                    $("#naver-login").hide();                //session에 로그인 정보가 확인되면 main.html로 넘기면 좋을듯
-                }
-            },                                   //=====작동안함 css때문인듯?=====
-            error: function(){
-                console.log("check login func fail")
-            }
-        });
-    }
-    checkLogin();
     const byId = (id) => document.getElementById(id);
     const dialog = byId('notice-dialog');
     function showNotice(title, message, onClose) {
