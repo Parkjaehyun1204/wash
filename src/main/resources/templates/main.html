@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#3474ff">
     <title>뽀송맵 · 우리 동네 빨래방</title>
 
-    <link rel="stylesheet" href="../static/css/main.css" th:href="@{/css/main.css(v=2)}">
+    <link rel="stylesheet" href="../static/css/main.css" th:href="@{/css/main.css(v=3)}">
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
     <script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=bvjy5126c3&submodules=geocoder"></script>
 
@@ -498,6 +498,8 @@
                         if (remove) favorites.delete(id);
                         else favorites.add(id);
                         renderResults();
+                        // 상세 창에 같은 매장이 열려 있으면 버튼 상태도 맞춘다
+                        if (selectedId === id) detail.querySelector('.bookmark').setAttribute('aria-pressed', !remove);
                     },
                     error: handleBookmarkError,
                     complete: function() { pendingBookmarks.delete(id); }
@@ -629,6 +631,7 @@
 
                 <!-- 상세 정보 창 -->
                 detail.innerHTML = `<div class="place-heading"><strong class="place-name">${store.name}</strong>
+                                    <button type="button" class="bookmark" aria-label="${store.name} 즐겨찾기" aria-pressed="${favorites.has(id)}">${icon('bookmark', 19)}</button>
                                     <button type="button" class="place-close" aria-label="매장 상세 닫기">${icon('close', 17)}</button></div>
                                     <p class="place-address">${store.address}</p>
                                     <p class="place-facts">${store.hours} · 세탁 ${store.price.toLocaleString('ko-KR')}원부터 · ${formatDistance(store.distance)}</p>
@@ -637,6 +640,7 @@
                 <!-- 상세 정보 창 -->
 
                 detail.querySelector('.place-close').addEventListener('click', () => closeDetail(true));
+                detail.querySelector('.bookmark').addEventListener('click', () => toggleBookmark(id));
 
                 if (keyboard) detail.querySelector('.place-close').focus({ preventScroll: true });
             }
