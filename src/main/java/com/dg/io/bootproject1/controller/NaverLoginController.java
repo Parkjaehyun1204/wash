@@ -9,6 +9,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.security.SecureRandom;
 import java.util.Base64;
@@ -34,7 +35,9 @@ public class NaverLoginController {
 
         session.setAttribute("naverState", state); //callback으로 왔을때 state값을 비교하기 위해 세션에 정보를 넘겨둠(3분)
 
-        return "redirect:" + loginService.getLoginurl(state);
+        // 접속한 주소(localhost, 맥북 IP 등)로 돌아오게 한다. 네이버 개발자센터에 등록된 주소만 허용된다
+        String redirectUri = ServletUriComponentsBuilder.fromCurrentContextPath().path("/naver/callback").toUriString();
+        return "redirect:" + loginService.getLoginurl(state, redirectUri);
     }
     @GetMapping("/naver/callback")
     public String callback(@RequestParam(required = false) String code, //위의 session에 저장되어있는 state와 같은지 확인해 볼 필요가 있음

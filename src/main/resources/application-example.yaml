@@ -26,5 +26,6 @@ naver:
 
   dev-client-id: 여기에_입력
   dev-client-secret: 여기에_입력
-  redirect-url: http://localhost:8080/naver/callback
 
+server:
+  port: 8081
