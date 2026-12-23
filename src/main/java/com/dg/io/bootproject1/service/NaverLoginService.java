@@ -14,14 +14,12 @@ public class NaverLoginService {
     private String clientId;
     @Value("${naver.dev-client-secret}")
     private String clientSecret;
-    @Value("${naver.redirect-url}")
-    private String redirectUri;
 
 
     private  final RestApiClient apiClient;
     public NaverLoginService(RestApiClient apiClient){this.apiClient = apiClient;}
 
-    public String getLoginurl(String state){
+    public String getLoginurl(String state, String redirectUri){
         String url = "https://nid.naver.com/oauth2.0/authorize"
                 + "?response_type=code"
                 + "&client_id=" + clientId
