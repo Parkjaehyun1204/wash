@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: bootproject1
+
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/wash?useSSL=false&allowPublicKeyRetrieval=true&unicode=true&serverTimezone=Asia/Seoul
+    username: 여기에_입력
+    password: 여기에_입력
+
+  jpa:
+    show-sql: true
+      # entity 객체를 브라우저로 던졌을 때 메모리 유지를 실제 사용할떄 참조하겠다.
+    open-in-view: false
+    generate-ddl: true
+
+    hibernate:
+      ddl-auto: update # entity기분 테이블 구조 변경을 자동으로 처리
+
+    properties:
+      hibernate:
+        format_sql: true
+
+naver:
+  client-Id: 여기에_입력
+  secret: 여기에_입력
+
+  dev-client-id: 여기에_입력
+  dev-client-secret: 여기에_입력
+  redirect-url: http://localhost:8080/naver/callback
+

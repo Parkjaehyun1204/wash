@@ -1,0 +1,9 @@
+# 비밀번호와 네이버 키가 들어 있어서 올리지 않음
+application.yaml
+
+.gradle/
+build/
+.idea/
+*.iml
+.svn/
+.DS_Store

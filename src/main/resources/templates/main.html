@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#3474ff">
+    <title>뽀송맵 · 우리 동네 빨래방</title>
+
+    <link rel="stylesheet" href="../static/css/main.css" th:href="@{/css/main.css(v=2)}">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=bvjy5126c3&submodules=geocoder"></script>
+
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="icon-library" aria-hidden="true">
+    <defs>
+        <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+        <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M5.5 6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v15L12 17l-6.5 4Z"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.6"/><path d="m16 16 4.6 4.6"/></symbol>
+        <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 7h9m4 0h4M3.5 17h3m4 0h10"/><circle cx="14.5" cy="7" r="2.2"/><circle cx="8.5" cy="17" r="2.2"/></symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m14.8 5.5-6.5 6.5 6.5 6.5"/></symbol>
+        <symbol id="i-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+        <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2Z"/><path d="M9 3v15m6-12v15"/></symbol>
+    </defs>
+</svg>
+<main id="app" data-img-base="../static/img/" th:data-img-base="@{/img/}">
+    <header class="topbar">
+        <div class="brand" aria-label="뽀송맵">
+            <svg class="brand-mark" viewBox="0 0 40 46" fill="none" aria-hidden="true"><path d="M20 43S4 28.5 4 18a16 16 0 1 1 32 0c0 10.5-16 25-16 25Z" fill="white"/><circle cx="20" cy="18" r="9" fill="#3474ff"/><path d="M12 18.5c3.5-4 6 3.5 10 0s5.5-.5 6-.5" stroke="white" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="6" r="1.6" fill="#3474ff"/></svg>
+            <span>뽀송맵</span>
+        </div>
+        <div class="header-context"><svg class="icon"><use href="#i-map"/></svg>우리 동네 셀프 빨래방 지도</div>
+
+        <div class="header-bubbles" aria-hidden="true"><i class="bubble bubble-a"></i><i class="bubble bubble-b"></i><i class="bubble bubble-c"></i></div>
+
+        <!-- 오른쪽 위: 로그아웃 버튼 -->
+        <form th:action="@{/logout}" method="post" class="logout-form topbar-logout">
+            <button type="submit" id="logout-btn" aria-label="로그아웃">로그아웃</button>
+        </form>
+    </header>
+
+    <div class="workspace">
+        <aside id="sidebar" aria-label="빨래방 검색과 목록">
+            <div class="intro">
+                <div class="intro-art" aria-hidden="true"><i class="bubble intro-a"></i><i class="bubble intro-b"></i><i class="bubble intro-c"></i><i class="spark"></i></div>
+                <!--        수정해야 할 것   위치 받아서 표시하게 하기         -->
+                <p class="location" id="current-location"><svg class="icon"><use href="#i-pin"/></svg><span id="location-text">위치 확인 중...</span></p>
+                <h1>우리 동네 빨래방</h1>
+                <div class="search-row">
+                    <form id="search-form" role="search">
+                        <input type="search" id="search-input" aria-label="매장명 또는 주소 검색" placeholder="매장명 또는 주소 검색" autocomplete="off">
+                        <button type="submit" aria-label="검색"><svg class="icon"><use href="#i-search"/></svg></button>
+                    </form>
+                    <button type="button" id="filters-trigger" aria-label="검색 필터" aria-controls="filters" aria-expanded="false" title="검색 필터"><svg class="icon"><use href="#i-filter"/></svg><span id="filter-count" hidden></span></button>
+                </div>
+                <section id="filters" hidden aria-label="검색 필터 설정">
+                    <h2>검색 필터</h2>
+                    <fieldset><legend>운영 및 편의시설</legend>
+                        <label><input type="checkbox" name="amenity" value="24시간">24시간</label>
+                        <label><input type="checkbox" name="amenity" value="주차">주차</label>
+                        <label><input type="checkbox" name="amenity" value="와이파이">와이파이</label>
+                        <label><input type="checkbox" name="amenity" value="카드 결제">카드 결제</label>
+                    </fieldset>
+                    <div class="filter-actions"><button type="button" id="filter-clear">초기화</button><button type="button" id="filter-apply">적용하기</button></div>
+                </section>
+            </div>
+            <div class="results-bar">
+                <h2>검색 결과 <span id="result-count" aria-live="polite">0</span></h2>
+                <button type="button" id="saved-toggle" class="saved-toggle-sidebar" aria-pressed="false">
+                    <svg class="icon"><use href="#i-bookmark"/></svg>북마크 <span id="saved-count">0</span>
+                </button>
+                <label class="sort"><span class="sr-only">매장 정렬</span><select id="sort-select"><option value="nearby">가까운 순</option><option value="rating">별점 높은 순</option></select><svg class="icon"><use href="#i-chevron"/></svg></label>
+            </div>
+            <div id="store-list" aria-label="빨래방 목록"></div>
+        </aside>
+
+        <section id="map-region" aria-label="빨래방 지도">
+            <div id="map-stage" style="width:100%; height:100%;">
+                <div id="map" aria-label="네이버 지도" style="width:100%; height:100%;"></div>
+            </div>
+            <div class="map-tools">
+                <!--    수정해야할 것    자신의 위치로 이동하게 수정 js 없음          -->
+                <button type="button" id="recenter" aria-label="지도 중심으로 이동">
+                    <svg class="icon"><use href="#i-crosshair"/></svg>
+                </button>
+                <div class="zoom-tools">
+
+                    <!--        수정해야할 것     줌인 줌 아웃 안됌       -->
+                    <button type="button" id="zoom-in" aria-label="확대"><svg class="icon"><use href="#i-plus"/></svg></button>
+                    <button type="button" id="zoom-out" aria-label="축소"><svg class="icon"><use href="#i-minus"/></svg></button>
+                </div>
+            </div>
+            <article id="place-card" hidden></article>
+            <div id="map-caption">네이버 지도</div>
+        </section>
+        <button id="panel-toggle" type="button" aria-label="목록 접기" title="목록 접기" aria-controls="sidebar" aria-expanded="true"><svg class="icon"><use href="#i-chevron"/></svg></button>
+    </div>
+</main>
+<script>
+    (() => {
+        'use strict';
+
+        // <!--  ==============================================(따로 노는 핀의) 검색 결과 라벨 ================================================-->
+        let stores = [
+            // {
+            //     id: 'washpangpang',
+            //     name: '워시팡팡 무인셀프빨래방 대구대점',
+            //     shortName: '워시팡팡',
+            //     address: '경상북도 경산시 진량읍 대구대로 290-3',
+            //     fallbackLatLng: { lat: 35.904850, lng: 128.847120 },
+            //     distance: 250,
+            //     rating: 4.9,
+            //     price: 4500,
+            //     hours: '24시간 운영',
+            //     amenities: ['24시간', '카드 결제', '와이파이'],
+            //     photo: 'wash-1.jpg'
+            // },
+            // {
+            //     id: 'biho',
+            //     name: '대구대학교 비호세탁소',
+            //     shortName: '비호세탁소',
+            //     // 지번(내리리 15)만 쓰면 지오코딩에서 누락될 수 있어 도로명 주소 및 예비 좌표 추가
+            //     address: '경상북도 경산시 진량읍 대구대로 201',
+            //     fallbackLatLng: { lat: 35.899261, lng: 128.848744 },
+            //     distance: 420,
+            //     rating: 4.7,
+            //     price: 4000,
+            //     hours: '08:00–22:00',
+            //     amenities: ['카드 결제', '와이파이'],
+            //     photo: 'wash-2.jpg'
+            // },
+            // {
+            //     id: 'laundryday',
+            //     name: '런드리데이 대구대점',
+            //     shortName: '런드리데이',
+            //     address: '경북 경산시 진량읍 진량내리길 34',
+            //     fallbackLatLng: { lat: 35.902310, lng: 128.844980 },
+            //     distance: 580,
+            //     rating: 4.8,
+            //     price: 4500,
+            //     hours: '24시간 운영',
+            //     amenities: ['24시간', '주차', '카드 결제'],
+            //     photo: 'wash-3.jpg'
+            // }
+        ];
+        // <!--  ==============================================(따로 노는 핀의)검색 결과 라벨 ================================================-->
+
+        const embeddedPhotos = {
+            "wash-1.jpg": "wash1.png",
+            "wash-2.jpg": "wash2.png",
+            "wash-3.jpg": "wash3.png"
+        };
+        // [북마크 수정] localStorage 키(savedKey) 삭제 - 북마크는 이제 서버 DB에 계정별로 저장
+        let storeById = new Map(stores.map(store => [store.id, store]));
+        const markerById = new Map();
+        const icons = {
+            washer: '<rect x="4.5" y="2.5" width="15" height="19" rx="2.8"/><path d="M5 7.2h14M8 5h.01m2.5 0h.01"/><circle cx="12" cy="14" r="4.2"/><path d="M8.5 14.6c1-1.1 2-.9 3 .1s2.1 1.2 3.7-.2"/>',
+            star: '<path fill="currentColor" stroke="none" d="m12 2.3 2.9 6 6.6.9-4.8 4.7 1.2 6.6-5.9-3.1-5.9 3.1 1.2-6.6L2.5 9.2l6.6-.9z"/>',
+            bookmark: '<path d="M6.5 4.5A1.5 1.5 0 0 1 8 3h8a1.5 1.5 0 0 1 1.5 1.5v15l-5.5-3.6-5.5 3.6z"/>',
+            close: '<path d="m6 6 12 12M18 6 6 18"/>'
+        };
+
+        // ===================== 수정해야 할 것 정보 자세히 보기의 x버튼 =====================
+        function icon(name, size = 20) {
+            return `<svg aria-hidden="true" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
+        }
+
+        // [북마크 수정] localStorage에서 읽던 loadFavorites() 삭제, 아래 함수로 교체
+        // [북마크 추가] 같은 매장(이름+주소)은 다시 검색해도 항상 같은 id를 사용
+        const idByPlace = new Map();
+        function placeId(item) {
+            const key = JSON.stringify([item.title, item.address]);
+            if (!idByPlace.has(key)) idByPlace.set(key, `place-${idByPlace.size}`);
+            return idByPlace.get(key);
+        }
+
+        function start() {
+            const get = id => document.getElementById(id);
+            const app = get('app');
+            const sidebar = get('sidebar');
+            const topbar = app.querySelector('.topbar');
+            const panelToggle = get('panel-toggle');
+            const savedToggle = get('saved-toggle');
+            const search = get('search-input');
+            const filters = get('filters');
+            const filterTrigger = get('filters-trigger');
+            const checkboxes = [...filters.querySelectorAll('input[name="amenity"]')];
+            const sort = get('sort-select');
+            const list = get('store-list');
+            const detail = get('place-card');
+            const locationText = get('location-text');
+            const favorites = new Set(); // [북마크 수정] 처음엔 비어 있고 loadBookmarks()가 서버에서 채움
+            const pendingBookmarks = new Set(); // [북마크 추가] 저장 요청 중인 매장 (연속 클릭 방지)
+            const filterCount = get('filter-count');
+            let amenities = [];
+            let savedOnly = false;
+            let selectedId = null;
+            let opener = null;
+            let hasFittedInitialBounds = false;
+
+            // start-dg =====================================================
+            const defaultCenter = new naver.maps.LatLng(35.899261, 128.848744);
+            let userPos = defaultCenter;
+            let myLocationMarker = null;
+            let map = null;
+
+            if (!window.naver || !window.naver.maps) {
+                console.error("네이버 지도 SDK를 사용할 수 없습니다. NAVER_MAPS_KEY_ID를 설정했는지 확인하세요.");
+            } else {
+                map = new naver.maps.Map("map", {
+                    center: defaultCenter,
+                    zoom: 15
+                });
+
+                naver.maps.Event.addListener(map, 'click', () => {
+                    if (selectedId) closeDetail(false);
+                });
+            }
+
+            const tags = values => values.map(value => `<span>${value}</span>`).join('');
+
+            // 두 좌표 간 직선 거리(m) 계산 (Haversine)
+            function getDistanceMeters(pos1, pos2) {
+                if (!pos1 || !pos2) return 0;
+                const R = 6371000;
+                const toRad = deg => (deg * Math.PI) / 180;
+                const dLat = toRad(pos2.lat() - pos1.lat());
+                const dLng = toRad(pos2.lng() - pos1.lng());
+                const a =
+                    Math.sin(dLat / 2) ** 2 +
+                    Math.cos(toRad(pos1.lat())) * Math.cos(toRad(pos2.lat())) * Math.sin(dLng / 2) ** 2;
+                return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+            }
+
+            function formatDistance(meters) {
+                if (meters >= 1000) return `${(meters / 1000).toFixed(1)}km`;
+                return `${meters}m`;
+            }
+
+            // 현재 위치 캐릭터 마커 생성 및 위치 갱신
+            function renderMyLocationMarker(position) {
+                if (!map || !position) return;
+                const imgSrc = `${app.dataset.imgBase}human.jpg`;
+
+                const markerContent = `
+                    <div class="my-location-pin" style="position:relative; transform:translate(-50%, -100%); pointer-events:none; text-align:center;">
+                        <img src="${imgSrc}" alt="현재 내 위치"
+                             style="width:52px; height:52px; object-fit:contain; filter:drop-shadow(0 3px 6px rgba(0,0,0,0.28)); display:block; margin:0 auto;">
+                    </div>
+                `;
+
+                if (!myLocationMarker) {
+                    myLocationMarker = new naver.maps.Marker({
+                        position: position,
+                        map: map,
+                        zIndex: 200,
+                        icon: {
+                            content: markerContent,
+                            anchor: new naver.maps.Point(0, 0)
+                        }
+                    });
+                } else {
+                    myLocationMarker.setPosition(position);
+                    myLocationMarker.setMap(map);
+                }
+            }
+
+            // 사이드바 위치 표시 업데이트
+            function updateLocationText(position) {
+                if (!position || !naver.maps.Service || !naver.maps.Service.reverseGeocode) return;
+
+                naver.maps.Service.reverseGeocode(
+                    {
+                        coords: position,
+                        orders: [
+                            naver.maps.Service.OrderType.ADDR,
+                            naver.maps.Service.OrderType.ROAD_ADDR
+                        ].join(',')
+                    },
+                    (status, response) => {
+                        if (status === naver.maps.Service.Status.OK && response.v2?.results?.length > 0) {
+                            const region = response.v2.results[0].region;
+                            const area1 = region.area1?.name || '';
+                            const area2 = region.area2?.name || '';
+                            const area3 = region.area3?.name || '';
+                            const label = [area1, area2, area3].filter(Boolean).join(' ');
+                            if (label && locationText) locationText.textContent = label;
+                        }
+                    }
+                );
+            }
+
+            // 남은거리 계산
+            function updateUserLocation(position, moveMap = false) {
+                if (!position) return;
+                userPos = position;
+                renderMyLocationMarker(position);
+
+                if (map && moveMap) {
+                    map.panTo(position);
+                    map.setZoom(16, true);
+                }
+
+                storeById.forEach(store => { // [북마크 수정] 북마크한 매장의 거리도 함께 계산
+                    if (store.latlng) {
+                        store.distance = getDistanceMeters(userPos, store.latlng);
+                    }
+                });
+                renderResults();
+
+                if (naver.maps.Service && naver.maps.Service.reverseGeocode) {
+                    naver.maps.Service.reverseGeocode(
+                        { coords: position, orders: [naver.maps.Service.OrderType.ADDR, naver.maps.Service.OrderType.ROAD_ADDR].join(',') },
+                        (status, response) => {
+                            if (status === naver.maps.Service.Status.OK && response.v2 && response.v2.results.length > 0) {
+                                const region = response.v2.results[0].region;
+                                const area1 = region.area1?.name || '';
+                                const area2 = region.area2?.name || '';
+                                const area3 = region.area3?.name || '';
+                                const label = [area1, area2, area3].filter(Boolean).join(' ');
+                                if (label && locationText) locationText.textContent = label;
+                            }
+                        }
+                    );
+                }
+            }
+
+            function syncGPSLocation(moveMap = false) {
+                if (!navigator.geolocation) {
+                    updateUserLocation(defaultCenter, moveMap);
+                    return;
+                }
+                navigator.geolocation.getCurrentPosition(
+                    pos => {
+                        const myPos = new naver.maps.LatLng(pos.coords.latitude, pos.coords.longitude);
+                        updateUserLocation(myPos, moveMap);
+                    },
+                    () => {
+                        updateUserLocation(defaultCenter, moveMap);
+                    },
+                    { enableHighAccuracy: true, timeout: 5000 }
+                );
+            }
+
+            // 핀 이미지
+            function createCustomPinIcon(store, isSelected) {
+                return {
+                    content: `
+                        <button type="button" class="map-pin${isSelected ? ' is-selected' : ''}"
+                                style="position:relative; transform:translate(-50%, -100%); cursor:pointer;"
+                                aria-label="${store.name} 상세 보기">
+                            <span class="pin-body">${icon('washer', 21)}</span>
+                            <span class="pin-label">${store.shortName}</span>
+                        </button>
+                    `,
+                    anchor: new naver.maps.Point(0, 0)
+                };
+            }
+
+            // <!-- ======================================================= 기존 핀 V ======================================================================-->
+            function initNaverMarkers(targetStores, forceFit = false) {
+                if (!map) return;
+
+                markerById.forEach(marker => marker.setMap(null));
+                markerById.clear();
+
+                const bounds = new naver.maps.LatLngBounds();
+                let successCount = 0;
+                let completedCount = 0;
+
+                if (targetStores.length === 0) return;
+
+                const finishCheck = () => {
+                    if (completedCount === targetStores.length && successCount > 0 && (!hasFittedInitialBounds || forceFit)) {
+                        hasFittedInitialBounds = true;
+                        if (successCount === 1) {
+                            const onlyStore = targetStores.find(s => s.latlng);
+                            if (onlyStore) {
+                                map.setCenter(onlyStore.latlng);
+                                map.setZoom(15, true);
+                            }
+                        } else {
+                            map.fitBounds(bounds, { top: 80, right: 80, bottom: 120, left: 80 });
+                        }
+                    }
+                };
+
+                targetStores.forEach(store => {
+                    const placeMarker = position => {
+                        store.latlng = position;
+                        store.distance = getDistanceMeters(userPos, position);
+
+                        const marker = new naver.maps.Marker({
+                            position: position,
+                            map: map,
+                            title: store.name,
+                            icon: createCustomPinIcon(store, selectedId === store.id)
+                        });
+
+                        naver.maps.Event.addListener(marker, 'click', () => {
+                            selectStore(store.id, 'map', false);
+                        });
+
+                        markerById.set(store.id, marker);
+                        bounds.extend(position);
+                        successCount++;
+                    };
+
+                    if (store.latlng) {
+                        completedCount++;
+                        placeMarker(store.latlng);
+                        renderResults();
+                        finishCheck();
+                        return;
+                    }
+
+                    naver.maps.Service.geocode({ query: store.address }, (status, response) => {
+                        completedCount++;
+
+                        let position = null;
+
+                        if (status === naver.maps.Service.Status.OK && response.v2.addresses.length > 0) {
+                            const result = response.v2.addresses[0];
+                            position = new naver.maps.LatLng(Number(result.y), Number(result.x));
+                        } else if (store.fallbackLatLng) {
+                            // 지오코딩 실패 시에도 핀이 누락되지 않도록 예비 좌표 사용
+                            console.warn(`${store.name} 주소 변환 실패로 예비 좌표를 사용합니다:`, store.address);
+                            position = new naver.maps.LatLng(store.fallbackLatLng.lat, store.fallbackLatLng.lng);
+                        }
+
+                        if (position) {
+                            placeMarker(position);
+                            renderResults();
+                        }
+
+                        finishCheck();
+                    });
+                });
+            }
+
+            // [북마크 추가] 서버에서 받은 장소(검색 결과/북마크)를 화면용 매장 정보로 변환
+            function toStore(item, idx) {
+                const id = placeId(item);
+                if (storeById.has(id)) return storeById.get(id);
+
+                const hasCoords = item.mapx && item.mapy && Number(item.mapx) !== 0 && Number(item.mapy) !== 0;
+                const latlng = hasCoords
+                    ? new naver.maps.LatLng(Number(item.mapy) / 1e7, Number(item.mapx) / 1e7)
+                    : null;
+                const store = {
+                    id: id,
+                    place: { title: item.title, address: item.address, mapx: item.mapx, mapy: item.mapy }, // 북마크 저장용 원본
+                    name: item.title,
+                    shortName: item.title.split(' ')[0],
+                    address: item.address,
+                    latlng: latlng,
+                    distance: latlng ? getDistanceMeters(userPos, latlng) : 0,
+                    rating: 4.5,
+                    price: 4000,
+                    hours: '운영시간 확인 필요',
+                    amenities: ['카드 결제'],
+                    photo: `wash-${(idx % 3) + 1}.jpg`
+                };
+                storeById.set(id, store);
+                return store;
+            }
+
+            // [북마크 추가] 로그인한 계정의 북마크 불러오기
+            function loadBookmarks() {
+                $.ajax({
+                    url: '/bookmarks',
+                    method: 'GET',
+                    cache: false,
+                    success: function(items) {
+                        items.forEach((item, idx) => favorites.add(toStore(item, idx).id));
+                        renderResults();
+                        if (savedOnly) initNaverMarkers(currentStores(), true);
+                    },
+                    error: handleBookmarkError
+                });
+            }
+
+            // [북마크 추가] 북마크 등록/해제를 서버에 저장하고, 성공했을 때만 화면에 반영
+            function toggleBookmark(id) {
+                const store = storeById.get(id);
+                if (!store || pendingBookmarks.has(id)) return;
+                pendingBookmarks.add(id);
+
+                const remove = favorites.has(id);
+                $.ajax({
+                    url: '/bookmarks',
+                    method: remove ? 'DELETE' : 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(store.place),
+                    success: function() {
+                        if (remove) favorites.delete(id);
+                        else favorites.add(id);
+                        renderResults();
+                    },
+                    error: handleBookmarkError,
+                    complete: function() { pendingBookmarks.delete(id); }
+                });
+            }
+
+            // [북마크 추가] 로그인이 안 되어 있으면(401) 로그인 화면으로 이동
+            function handleBookmarkError(xhr) {
+                if (xhr.status === 401) {
+                    alert('북마크는 로그인 후 이용할 수 있어요.');
+                    window.location.href = '/';
+                    return;
+                }
+                alert('북마크를 처리하지 못했어요. 잠시 후 다시 시도해 주세요.');
+            }
+
+            // [북마크 추가] 북마크 보기에서는 검색 결과와 상관없이 내 북마크 전체를 표시
+            function currentStores() {
+                return savedOnly ? [...favorites].map(id => storeById.get(id)) : stores;
+            }
+
+            function visibleStores() {
+                const matches = currentStores().filter(store => // [북마크 수정] stores -> currentStores()
+                    amenities.every(amenity => store.amenities.includes(amenity))
+                );
+
+                // 가격순 옵션 정렬
+                return matches.sort((a, b) => {
+                    if (sort.value === 'price') return a.price - b.price;
+                    if (sort.value === 'rating') return b.rating - a.rating || a.distance - b.distance;
+                    return a.distance - b.distance;
+                });
+            }
+
+            function storeCard(store) {
+                const saved = favorites.has(store.id);
+                const selected = selectedId === store.id;
+                return `<article class="store-card${selected ? ' is-selected' : ''}" data-id="${store.id}">
+                        <button type="button" class="store-open" aria-label="${store.name} 지도에서 보기" aria-pressed="${selected}" aria-controls="place-card">
+                          <img class="store-photo" src="${app.dataset.imgBase}${embeddedPhotos[store.photo] || 'wash1.png'}" alt="" onerror="this.style.display='none'">
+                          <span class="store-copy">
+                            <span class="store-name">${store.name}</span>
+                            <span class="store-address">${store.address}</span>
+                            <span class="store-meta">${icon('star', 14)} ${store.rating.toFixed(1)} · ${formatDistance(store.distance)}</span>
+                            <span class="store-tags">${tags(store.amenities.slice(0, 2))}</span>
+                          </span>
+                        </button>
+                        <button type="button" class="bookmark" aria-label="${store.name} 즐겨찾기" aria-pressed="${saved}">${icon('bookmark', 19)}</button>
+                      </article>`;
+            }
+
+            function emptyMessage() {
+                if (search.value.trim() || amenities.length) return '검색 결과가 없어요. 검색어나 편의시설을 바꿔 보세요.';
+                return '즐겨찾는 빨래방의 북마크를 눌러 여기에 모아 보세요.';
+            }
+
+            // ====================== 검색 결과 렌더링 controller통해서 db로 저장하게 수정 =============================
+            function renderResults() {
+                const matches = visibleStores();
+                const visibleIds = new Set(matches.map(s => s.id));
+                if (selectedId && !visibleIds.has(selectedId)) closeDetail(false);
+                const active = document.activeElement;
+                const activeId = active?.closest?.('[data-id]')?.dataset.id;
+                const activeClass = ['bookmark', 'store-open'].find(name => active?.classList?.contains(name));
+                list.innerHTML = matches.length ? matches.map(storeCard).join('') : `<p class="empty-state">${emptyMessage()}</p>`;
+
+                //  ====================== 핀 표시 =============================
+                if (map) {
+                    markerById.forEach((marker, id) => {
+                        marker.setMap(visibleIds.has(id) ? map : null);
+                    });
+                }
+
+                get('result-count').textContent = matches.length;
+                get('saved-count').textContent = favorites.size;
+                savedToggle.setAttribute('aria-pressed', savedOnly);
+                if (filterCount) {
+                    filterCount.textContent = amenities.length;
+                    filterCount.hidden = !amenities.length;
+                }
+                filterTrigger.classList.toggle('has-filters', Boolean(amenities.length));
+                if (activeId && activeClass) {
+                    const replacement = list.querySelector(`[data-id="${activeId}"] .${activeClass}`);
+                    (replacement || savedToggle).focus({ preventScroll: true });
+                }
+            }
+
+            function syncSelection() {
+                for (const element of list.children) {
+                    if (!element.dataset.id) continue;
+                    const selected = element.dataset.id === selectedId;
+                    element.classList.toggle('is-selected', selected);
+                    const button = element.querySelector('.store-open');
+                    if (button) button.setAttribute('aria-pressed', selected);
+                }
+
+                // 커스텀 핀 아이콘의 선택 상태(is-selected) 및 zIndex 업데이트
+                markerById.forEach((marker, id) => {
+                    const store = storeById.get(id);
+                    const isSelected = id === selectedId;
+                    if (store) {
+                        marker.setIcon(createCustomPinIcon(store, isSelected));
+                        marker.setZIndex(isSelected ? 100 : 1);
+                    }
+                });
+            }
+
+            function closeDetail(restoreFocus) {
+                if (!selectedId) return;
+                const previousId = selectedId;
+                selectedId = null;
+                detail.hidden = true;
+                syncSelection();
+                if (restoreFocus && opener === 'list' && !app.classList.contains('is-collapsed')) {
+                    list.querySelector(`[data-id="${previousId}"] .store-open`)?.focus({ preventScroll: true });
+                }
+            }
+
+            function selectStore(id, source, keyboard) {
+                const store = storeById.get(id);
+                if (!store) return;
+                selectedId = id;
+                opener = source;
+                syncSelection();
+
+                if (map && store.latlng) {
+                    map.panTo(store.latlng);
+                }
+
+                <!-- 상세 정보 창 -->
+                detail.innerHTML = `<div class="place-heading"><strong class="place-name">${store.name}</strong>
+                                    <button type="button" class="place-close" aria-label="매장 상세 닫기">${icon('close', 17)}</button></div>
+                                    <p class="place-address">${store.address}</p>
+                                    <p class="place-facts">${store.hours} · 세탁 ${store.price.toLocaleString('ko-KR')}원부터 · ${formatDistance(store.distance)}</p>
+                                    <div class="place-tags">${tags(store.amenities)}</div>`;
+                detail.hidden = false;
+                <!-- 상세 정보 창 -->
+
+                detail.querySelector('.place-close').addEventListener('click', () => closeDetail(true));
+
+                if (keyboard) detail.querySelector('.place-close').focus({ preventScroll: true });
+            }
+
+            <!-- 사이드 바 빨래방(목록) -->
+            function closeFilters(restoreFocus) {
+                filters.hidden = true;
+                filterTrigger.setAttribute('aria-expanded', 'false');
+                if (restoreFocus) filterTrigger.focus({ preventScroll: true });
+            }
+
+            function syncPanel() {
+                const collapsed = app.classList.contains('is-collapsed');
+                const prevCenter = map ? map.getCenter() : null;
+
+                sidebar.inert = collapsed;
+                topbar.inert = collapsed;
+                panelToggle.setAttribute('aria-expanded', !collapsed);
+                const label = collapsed ? '빨래방 목록 펼치기' : '빨래방 목록 접기';
+                panelToggle.setAttribute('aria-label', label);
+                panelToggle.title = label;
+
+                if (map && prevCenter) {
+                    [100, 250, 350].forEach(delay => {
+                        setTimeout(() => {
+                            naver.maps.Event.trigger(map, 'resize');
+                            map.setCenter(prevCenter);
+                        }, delay);
+                    });
+                }
+            }
+
+            panelToggle.addEventListener('click', () => {
+                if (!filters.hidden) closeFilters(false);
+                app.classList.toggle('is-collapsed');
+                detail.hidden = app.classList.contains('is-collapsed') || !selectedId;
+                syncPanel();
+            });
+            savedToggle.addEventListener('click', () => {
+                savedOnly = !savedOnly;
+                renderResults();
+                initNaverMarkers(currentStores(), true); // [북마크 추가] 현재 목록에 맞춰 지도 핀 다시 표시
+            });
+            get('search-form').addEventListener('submit', event => {
+                event.preventDefault();
+                // 검색창 엔터 이벤트
+
+                let keyword = search.value.trim();
+                if (!keyword) {
+                    renderResults();
+                    return;
+                }
+
+                if (!/빨래|세탁|런드리|워시/.test(keyword)) {
+                    keyword += ' 빨래방';
+                }
+
+                // [david start
+
+                // 건물 이름으로 검색 > 위치 정보 받아오기 > 위치를 핀으로 표시
+                $.ajax({
+                    // NAVER 지역검색
+                    url: "/naver/search",
+                    method: "GET",
+                    data: { query: keyword },
+                    success: function(place) {
+                        console.log(place);
+                        savedOnly = false; // [북마크 추가] 새로 검색하면 북마크 보기를 끄고 검색 결과 표시
+                        if (!Array.isArray(place) || place.length === 0) {
+                            stores = [];
+                            // [북마크 수정] storeById.clear() 삭제 - 북마크한 매장 정보를 유지해야 함
+                            markerById.forEach(m => m.setMap(null));
+                            markerById.clear();
+                            renderResults();
+                            return;
+                        }
+
+                        // [북마크 수정] 매장 변환은 toStore()로 옮기고, 중복 매장은 하나로 합침
+                        stores = [...new Set(place.map(toStore))];
+                        selectedId = null;
+                        detail.hidden = true;
+
+                        renderResults();
+                        initNaverMarkers(stores, true);
+                    },
+                    error: function(xhr) { console.log(xhr); }
+                });
+
+
+                // david end]
+            });
+            sort.addEventListener('change', renderResults);
+            filterTrigger.addEventListener('click', () => {
+                if (!filters.hidden) return closeFilters(false);
+                checkboxes.forEach(box => { box.checked = amenities.includes(box.value); });
+                filters.hidden = false;
+                filterTrigger.setAttribute('aria-expanded', 'true');
+            });
+            get('filter-clear').addEventListener('click', event => {
+                event.preventDefault();
+                checkboxes.forEach(box => { box.checked = false; });
+            });
+            get('filter-apply').addEventListener('click', event => {
+                event.preventDefault();
+                amenities = checkboxes.filter(box => box.checked).map(box => box.value);
+                closeFilters(true);
+                renderResults();
+            });
+            document.addEventListener('click', event => {
+                if (!filters.hidden && !filters.contains(event.target) && !filterTrigger.contains(event.target)) closeFilters(false);
+            });
+            document.addEventListener('keydown', event => {
+                if (event.key !== 'Escape') return;
+                if (!filters.hidden) closeFilters(true);
+                else if (selectedId) closeDetail(detail.contains(document.activeElement));
+            });
+            list.addEventListener('click', event => {
+                const button = event.target.closest('button');
+                if (!button) return;
+                const id = button.closest('.store-card').dataset.id;
+                if (button.matches('.store-open')) return selectStore(id, 'list', event.detail === 0);
+                if (!button.matches('.bookmark')) return;
+                toggleBookmark(id); // [북마크 수정] localStorage 저장 -> 서버(DB) 저장
+            });
+
+            get('zoom-in').addEventListener('click', () => {
+                if (map) map.setZoom(map.getZoom() + 1, true);
+            });
+
+            get('zoom-out').addEventListener('click', () => {
+                if (map) map.setZoom(map.getZoom() - 1, true);
+            });
+
+            get('recenter').addEventListener('click', () => {
+                syncGPSLocation(true);
+            });
+
+            renderResults();
+            initNaverMarkers(stores, false);
+            syncGPSLocation(false);
+            loadBookmarks(); // [북마크 추가] 화면이 열릴 때 내 북마크 불러오기
+        }
+
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+        else start();
+    })();
+</script>
+</body>
+</html>
