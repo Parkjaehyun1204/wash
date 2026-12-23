@@ -4,7 +4,7 @@
 
 ## 처음 시작하기
 
-1. 저장소 받기: `git clone https://github.com/Parkjaehyun1204/wash.git`
+1. 저장소 받기: `git clone https://github.com/kinghyeonseo04/wash.git`
 2. `src/main/resources/application-example.yaml`을 같은 폴더에 `application.yaml`로 복사하고 값 채우기
    - DB 비밀번호와 네이버 키는 팀장에게 개인 메시지로 받기
    - 자기 PC의 DB를 쓰면 MySQL에서 `CREATE DATABASE wash;`를 한 번 실행
