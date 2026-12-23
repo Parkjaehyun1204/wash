@@ -2,7 +2,9 @@ package com.dg.io.bootproject1.controller;
 
 import com.dg.io.bootproject1.dto.SearchDto;
 import com.dg.io.bootproject1.service.BookmarkService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -26,14 +28,20 @@ public class BookmarkController {
     // 북마크 등록
     @PostMapping
     public void add(@SessionAttribute(name = "loginUserId", required = false) Long userId,
-                    @RequestBody SearchDto place) {
-        bookmarkService.addBookmark(requireLogin(userId), place);
+                    @Valid @RequestBody SearchDto place) {
+        requireLogin(userId);
+        try {
+            bookmarkService.addBookmark(userId, place);
+        } catch (DataIntegrityViolationException e) {
+            // 다른 기기에서 동시에 저장한 경우. 다시 부르면 이미 있는 매장이라 그대로 끝난다
+            bookmarkService.addBookmark(userId, place);
+        }
     }
 
     // 북마크 해제
     @DeleteMapping
     public void remove(@SessionAttribute(name = "loginUserId", required = false) Long userId,
-                       @RequestBody SearchDto place) {
+                       @Valid @RequestBody SearchDto place) {
         bookmarkService.removeBookmark(requireLogin(userId), place);
     }
 

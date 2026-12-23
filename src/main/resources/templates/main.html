@@ -67,7 +67,7 @@
                 </section>
             </div>
             <div class="results-bar">
-                <h2>검색 결과 <span id="result-count" aria-live="polite">0</span></h2>
+                <h2><span id="result-title">검색 결과</span> <span id="result-count" aria-live="polite">0</span></h2>
                 <button type="button" id="saved-toggle" class="saved-toggle-sidebar" aria-pressed="false">
                     <svg class="icon"><use href="#i-bookmark"/></svg>북마크 <span id="saved-count">0</span>
                 </button>
@@ -552,8 +552,10 @@
             }
 
             function emptyMessage() {
+                if (savedOnly && !favorites.size) return '즐겨찾는 빨래방의 북마크를 눌러 여기에 모아 보세요.';
+                if (savedOnly) return '조건에 맞는 북마크가 없어요. 편의시설을 바꿔 보세요.';
                 if (search.value.trim() || amenities.length) return '검색 결과가 없어요. 검색어나 편의시설을 바꿔 보세요.';
-                return '즐겨찾는 빨래방의 북마크를 눌러 여기에 모아 보세요.';
+                return '매장명이나 동네 이름으로 빨래방을 검색해 보세요.';
             }
 
             // ====================== 검색 결과 렌더링 controller통해서 db로 저장하게 수정 =============================
@@ -573,6 +575,7 @@
                     });
                 }
 
+                get('result-title').textContent = savedOnly ? '내 북마크' : '검색 결과';
                 get('result-count').textContent = matches.length;
                 get('saved-count').textContent = favorites.size;
                 savedToggle.setAttribute('aria-pressed', savedOnly);
