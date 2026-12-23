@@ -129,6 +129,9 @@ h1 { margin: 0 0 20px; color: #102d59; font-size: clamp(28px,2.3vw,35px); font-w
 .place-name { font-size: 17px; color: var(--navy); font-weight: 800; letter-spacing: -.05em; }
 .place-close { display: grid; place-items: center; color: #697b93; width: 25px; height: 25px; }
 .place-close svg { width: 17px; height: 17px; }
+.place-heading .place-name { margin-right: auto; }
+.place-heading .bookmark { position: static; flex: none; }
+.place-close { flex: none; }
 .place-address, .place-facts { margin-top: 4px; font-size: 13px; color: var(--muted); }
 #panel-toggle { position: absolute; z-index: 6; top: 50%; left: var(--side); transform: translateY(-50%); display: grid; place-items: center; width: 36px; height: 60px; border: 1px solid #c2d3ec; border-left: 0; border-radius: 0 13px 13px 0; background: #fff; color: #245ac0; box-shadow: 3px 2px 9px #21457726; }
 #panel-toggle:hover { background: #eff5ff; color: var(--navy); }
