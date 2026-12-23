@@ -27,3 +27,5 @@ naver:
   dev-client-id: 여기에_입력
   dev-client-secret: 여기에_입력
 
+server:
+  port: 8081

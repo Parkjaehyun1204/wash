@@ -8,7 +8,7 @@
 2. `src/main/resources/application-example.yaml`을 같은 폴더에 `application.yaml`로 복사하고 값 채우기
    - DB 비밀번호와 네이버 키는 팀장에게 개인 메시지로 받기
    - 자기 PC의 DB를 쓰면 MySQL에서 `CREATE DATABASE wash;`를 한 번 실행
-3. `Bootproject1Application` 실행 후 http://localhost:8080 접속
+3. `Bootproject1Application` 실행 후 http://localhost:8081 접속
 
 `application.yaml`은 올리지 않습니다. 설정 항목을 추가하면 `application-example.yaml`에도 값 없이 추가해 주세요.
 
